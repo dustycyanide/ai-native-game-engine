@@ -1,6 +1,16 @@
 :root {
-  color: #f5f7fb;
-  background: #111318;
+  --forge-bg: oklch(16% 0.01 250);
+  --forge-surface: oklch(20% 0.012 250);
+  --forge-surface-strong: oklch(24% 0.014 250);
+  --forge-border-soft: oklch(72% 0.035 250 / 0.14);
+  --forge-text: oklch(94% 0.012 250);
+  --forge-muted: oklch(74% 0.028 250);
+  --forge-subtle: oklch(62% 0.035 250);
+  --forge-accent: oklch(74% 0.15 154);
+  --forge-shadow: 0 18px 48px oklch(8% 0.01 250 / 0.42);
+  color: var(--forge-text);
+  background: var(--forge-bg);
+  color-scheme: dark;
   font-family:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -25,14 +35,14 @@ body,
 
 #app {
   position: relative;
-  background: #0d0f12;
+  background: var(--forge-bg);
 }
 
 #game-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  background: #111318;
+  background: var(--forge-bg);
 }
 
 #hud-root,
@@ -47,52 +57,164 @@ body,
   top: 16px;
   left: 16px;
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 14px;
   align-items: center;
-  padding: 8px 10px;
-  border: 1px solid rgb(255 255 255 / 14%);
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px;
+  border: 1px solid var(--forge-border-soft);
   border-radius: 8px;
-  background: rgb(10 12 15 / 74%);
-  color: #f8fafc;
+  background: var(--forge-surface);
+  box-shadow: var(--forge-shadow);
+  color: var(--forge-text);
   font-size: 13px;
   line-height: 1.2;
-  backdrop-filter: blur(8px);
 }
 
-.forge-bar {
-  width: 120px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 18%);
-}
-
-.forge-bar > span {
+.forge-title strong,
+.forge-title span {
   display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: #4ade80;
 }
 
-.forge-debug {
+.forge-title span {
+  margin-bottom: 3px;
+  color: var(--forge-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.forge-title strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.forge-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.forge-status-list > div {
+  min-width: 72px;
+  padding: 7px 9px;
+  border: 1px solid var(--forge-border-soft);
+  border-radius: 6px;
+  background: var(--forge-surface-strong);
+}
+
+.forge-status-list dt,
+.forge-status-list dd {
+  margin: 0;
+}
+
+.forge-status-list dt {
+  color: var(--forge-subtle);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.forge-status-list dd {
+  margin-top: 4px;
+  color: var(--forge-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.forge-status-list > div:last-child dd {
+  color: var(--forge-accent);
+}
+
+.forge-debug-card {
   position: absolute;
   right: 16px;
   bottom: 16px;
+  display: block;
   width: min(360px, calc(100vw - 32px));
-  max-height: min(420px, calc(100vh - 32px));
-  overflow: auto;
-  padding: 10px;
-  border: 1px solid rgb(255 255 255 / 12%);
+  overflow: hidden;
+  border: 1px solid var(--forge-border-soft);
   border-radius: 8px;
-  background: rgb(12 16 20 / 82%);
-  color: #dce7f3;
+  background: var(--forge-surface);
+  box-shadow: var(--forge-shadow);
+  pointer-events: auto;
+}
+
+.forge-debug-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 9px 11px;
+  border-bottom: 1px solid var(--forge-border-soft);
+  color: var(--forge-muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.forge-debug-header span:last-child {
+  color: var(--forge-accent);
+  text-transform: none;
+}
+
+.forge-debug {
+  max-height: min(360px, calc(100vh - 86px));
+  margin: 0;
+  overflow: auto;
+  padding: 11px;
+  background: oklch(14% 0.012 250);
+  color: oklch(88% 0.018 250);
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   font-size: 12px;
   line-height: 1.45;
   white-space: pre-wrap;
-  backdrop-filter: blur(8px);
 }
 
-.forge-debug[hidden] {
+.forge-debug-card[hidden] {
   display: none;
+}
+
+@media (max-width: 720px) {
+  .forge-hud {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+    align-items: stretch;
+  }
+
+  .forge-title {
+    flex: 1 1 100%;
+  }
+
+  .forge-status-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .forge-status-list > div {
+    min-width: 0;
+  }
+
+  .forge-debug-card {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .forge-debug {
+    max-height: min(34vh, 240px);
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 520px) {
+  .forge-debug {
+    max-height: 30vh;
+  }
 }
