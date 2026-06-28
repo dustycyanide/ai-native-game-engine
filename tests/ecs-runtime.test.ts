@@ -8,6 +8,7 @@ import {
 } from "../src/engine";
 import {
   EnemyIntent,
+  createArenaDebugSnapshot,
   Position,
   sampleArenaScene,
   Velocity
@@ -197,5 +198,28 @@ describe("Scene and prefab helpers", () => {
 
     expect(firstWorld.serialize()).toEqual(secondWorld.serialize());
     expect(firstWorld.query([Position, Velocity, EnemyIntent])).toHaveLength(3);
+  });
+
+  it("keeps default arena debug snapshots bounded for repeated polling", () => {
+    const world = createWorld();
+    const load = sampleArenaScene.load(world, { seed: 123 });
+    const scheduler = createSystemScheduler(load.systems);
+
+    for (let frame = 0; frame < 600; frame += 1) {
+      scheduler.step(world);
+    }
+
+    const snapshot = createArenaDebugSnapshot(world, "running");
+    const serialized = JSON.stringify(snapshot);
+
+    expect("world" in snapshot).toBe(false);
+    expect(serialized.length).toBeLessThan(40_000);
+    expect(snapshot).toMatchObject({
+      status: "running",
+      scene: "arena_01",
+      seed: 123,
+      frame: 600
+    });
+    expect(snapshot.arena.enemies.length).toBeGreaterThan(0);
   });
 });

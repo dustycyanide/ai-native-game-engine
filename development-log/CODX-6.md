@@ -88,3 +88,23 @@ Out of scope:
   - None for the narrowed CODX-6 slice.
   - Remaining deeper gaps are intentionally deferred: full browser automation
     eval harness, CLI generators, asset/audio pipelines, and template expansion.
+
+## Review Fix
+
+- Fixed blocking review finding: default devtools snapshots no longer include
+  `world.serialize()`.
+- `createArenaDebugSnapshot` now returns a bounded arena DTO with frame, seed,
+  input, arena config/state/camera/player/enemies/projectiles/recentDamage, and
+  bounded debug metrics/logs/warnings.
+- Full world serialization remains available explicitly through
+  `window.__FORGE_DEVTOOLS__.worldSnapshot()`.
+- Recent damage is stored in a bounded arena resource instead of scanning the
+  full event log during every snapshot.
+- Added a regression test that advances 600 frames and asserts the default
+  snapshot has no `world` field and serializes below 40 KB.
+- Review-fix checks:
+  - `npm run typecheck` passed.
+  - `npm run test` passed: 2 files, 9 tests.
+  - `npm run build` passed. Vite still emits the expected Three.js bundle-size
+    warning.
+  - `npm run eval` passed.

@@ -8,6 +8,7 @@ import {
 import {
   ARENA_STATE_RESOURCE,
   createArenaDebugSnapshot,
+  createArenaWorldSnapshot,
   enemyPrefab,
   readArenaState,
   sampleArenaScene,
@@ -144,7 +145,8 @@ const uninstallDevtools = installForgeDevtools(
       renderArena();
       return createArenaDebugSnapshot(world, running ? "running" : "paused");
     },
-    destroyEntity: (entityId: number) => world.destroy(entityId)
+    destroyEntity: (entityId: number) => world.destroy(entityId),
+    worldSnapshot: () => createArenaWorldSnapshot(world)
   })
 );
 
@@ -233,7 +235,8 @@ function updateDebugPanel(snapshot: ArenaDebugSnapshot): void {
       enemies: snapshot.arena.enemies.length,
       projectiles: snapshot.arena.projectiles.length,
       recentDamage: snapshot.arena.recentDamage,
-      metrics: snapshot.world.runtime.debug.metrics
+      metrics: snapshot.debug.metrics,
+      warnings: snapshot.debug.warnings
     },
     null,
     2

@@ -27,6 +27,7 @@ export const ARENA_INPUT_RESOURCE = "arena.input";
 export const ARENA_CONFIG_RESOURCE = "arena.config";
 export const ARENA_STATE_RESOURCE = "arena.state";
 export const ARENA_CAMERA_RESOURCE = "arena.camera";
+export const ARENA_RECENT_DAMAGE_RESOURCE = "arena.recentDamage";
 
 export type PositionComponent = Vector2;
 
@@ -135,6 +136,30 @@ export type ArenaEntitySummary = {
   velocity?: VelocityComponent;
 };
 
+export type ArenaDamageEventSummary = {
+  frame: number;
+  source: number;
+  target: number;
+  amount: number;
+  remaining: number;
+};
+
+export type ArenaDebugInfo = {
+  metrics: Record<string, number>;
+  logs: {
+    level: "log" | "warn";
+    message: string;
+    frame: number;
+    sequence: number;
+  }[];
+  warnings: {
+    level: "log" | "warn";
+    message: string;
+    frame: number;
+    sequence: number;
+  }[];
+};
+
 export type ArenaDebugSnapshot = {
   status: "running" | "paused";
   app: "Game Forge";
@@ -149,15 +174,9 @@ export type ArenaDebugSnapshot = {
     player?: ArenaEntitySummary;
     enemies: ArenaEntitySummary[];
     projectiles: ArenaEntitySummary[];
-    recentDamage: {
-      frame: number;
-      source: number;
-      target: number;
-      amount: number;
-      remaining: number;
-    }[];
+    recentDamage: ArenaDamageEventSummary[];
   };
-  world: ReturnType<World["serialize"]>;
+  debug: ArenaDebugInfo;
 };
 
 export const Position = defineComponent<PositionComponent>("position");
@@ -777,6 +796,7 @@ export const sampleArenaScene = defineScene({
     world.resources.set(ARENA_STATE_RESOURCE, defaultArenaState);
     world.resources.set(ARENA_INPUT_RESOURCE, createEmptyInputSnapshot());
     world.resources.set(ARENA_CAMERA_RESOURCE, { x: 0, y: 0, zoom: 1.45 });
+    world.resources.set(ARENA_RECENT_DAMAGE_RESOURCE, []);
 
     scene.spawnPrefab(playerPrefab, { x: 0, y: 0 });
     scene.spawnPrefab(enemyPrefab, { name: "Enemy 1", x: -220, y: -120, speed: 54 });
@@ -813,28 +833,31 @@ export function createArenaDebugSnapshot(
       player: firstSummary(world, "player"),
       enemies: summaries(world, "enemy"),
       projectiles: summaries(world, "projectile"),
-      recentDamage: world.events
-        .ofType("combat.damage")
-        .slice(-8)
-        .map((event) => {
-          const payload = event.payload as {
-            source: number;
-            target: number;
-            amount: number;
-            remaining: number;
-          };
-
-          return {
-            frame: event.frame,
-            source: payload.source,
-            target: payload.target,
-            amount: payload.amount,
-            remaining: payload.remaining
-          };
-        })
+      recentDamage: readRecentDamage(world)
     },
-    world: world.serialize()
+    debug: {
+      metrics: world.debug.metrics(),
+      logs: world.debug.logs().slice(-6).map(({ level, message, frame, sequence }) => ({
+        level,
+        message,
+        frame,
+        sequence
+      })),
+      warnings: world.debug
+        .warnings()
+        .slice(-6)
+        .map(({ level, message, frame, sequence }) => ({
+          level,
+          message,
+          frame,
+          sequence
+        }))
+    }
   };
+}
+
+export function createArenaWorldSnapshot(world: World): ReturnType<World["serialize"]> {
+  return world.serialize();
 }
 
 export function setArenaInput(world: World, input: InputSnapshot): void {
@@ -855,6 +878,12 @@ export function readArenaCamera(world: World): ArenaCamera {
     y: 0,
     zoom: 1.45
   };
+}
+
+export function readRecentDamage(world: World): ArenaDamageEventSummary[] {
+  return (
+    world.resources.get<ArenaDamageEventSummary[]>(ARENA_RECENT_DAMAGE_RESOURCE) ?? []
+  );
 }
 
 export function readInput(world: World): InputSnapshot {
@@ -1017,6 +1046,13 @@ function applyDamage(
     ...health,
     current: remaining
   });
+  recordRecentDamage(world, {
+    frame: world.time.frame,
+    source,
+    target,
+    amount,
+    remaining
+  });
   world.events.emit("combat.damage", {
     source,
     target,
@@ -1152,6 +1188,13 @@ function updateArenaState(
   update: (state: ArenaState) => ArenaState
 ): void {
   world.resources.set(ARENA_STATE_RESOURCE, update(readArenaState(world)));
+}
+
+function recordRecentDamage(world: World, event: ArenaDamageEventSummary): void {
+  world.resources.set(ARENA_RECENT_DAMAGE_RESOURCE, [
+    ...readRecentDamage(world),
+    event
+  ].slice(-8));
 }
 
 function summaries(world: World, tag: string): ArenaEntitySummary[] {

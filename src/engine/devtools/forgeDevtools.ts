@@ -1,4 +1,5 @@
 import type { ArenaDebugSnapshot } from "../gameplay";
+import type { WorldSnapshot } from "../ecs";
 
 export type ForgeDevtoolsApi = {
   snapshot: () => ArenaDebugSnapshot;
@@ -8,6 +9,7 @@ export type ForgeDevtoolsApi = {
   screenshot: () => string;
   spawnEnemy: () => ArenaDebugSnapshot;
   destroyEntity: (entityId: number) => boolean;
+  worldSnapshot: () => WorldSnapshot;
 };
 
 export type ForgeDevtoolsOptions = ForgeDevtoolsApi;
@@ -28,7 +30,8 @@ export function createForgeDevtoolsApi(
     step: options.step,
     screenshot: options.screenshot,
     spawnEnemy: options.spawnEnemy,
-    destroyEntity: options.destroyEntity
+    destroyEntity: options.destroyEntity,
+    worldSnapshot: options.worldSnapshot
   };
 }
 
