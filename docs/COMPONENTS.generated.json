@@ -1,18 +1,165 @@
 {
+  "kind": "game-forge.components-index",
+  "source": "src/engine/gameplay/arena.ts",
   "components": [
-    "Transform",
-    "Sprite",
-    "Collider",
-    "Body",
-    "PlayerController",
-    "Enemy",
-    "Health",
-    "CameraTarget",
-    "Projectile",
-    "Spawner",
-    "Lifetime",
-    "Pickup",
-    "Goal",
-    "DebugLabel"
+    {
+      "name": "position",
+      "exportName": "Position",
+      "dataType": "PositionComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "2D world-space position used by movement, rendering, and collision.",
+      "usedBy": [
+        "player",
+        "enemy",
+        "wall",
+        "projectile"
+      ]
+    },
+    {
+      "name": "velocity",
+      "exportName": "Velocity",
+      "dataType": "VelocityComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "2D velocity integrated by the arena physics system.",
+      "usedBy": [
+        "player",
+        "enemy",
+        "projectile"
+      ]
+    },
+    {
+      "name": "health",
+      "exportName": "Health",
+      "dataType": "HealthComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Current and maximum hit points for damageable actors.",
+      "usedBy": [
+        "player",
+        "enemy"
+      ]
+    },
+    {
+      "name": "collider",
+      "exportName": "Collider",
+      "dataType": "ColliderComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Circle or AABB collision primitive with solid and trigger flags.",
+      "usedBy": [
+        "player",
+        "enemy",
+        "wall",
+        "projectile"
+      ]
+    },
+    {
+      "name": "sprite",
+      "exportName": "Sprite",
+      "dataType": "SpriteComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Renderer-facing shape, color, size, and layer data.",
+      "usedBy": [
+        "player",
+        "enemy",
+        "wall",
+        "projectile"
+      ],
+      "aliases": [
+        "Renderable"
+      ]
+    },
+    {
+      "name": "playerController",
+      "exportName": "PlayerController",
+      "dataType": "PlayerControllerComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Top-down player tuning for movement, dash, autofire, and aiming.",
+      "usedBy": [
+        "player"
+      ]
+    },
+    {
+      "name": "enemyIntent",
+      "exportName": "EnemyIntent",
+      "dataType": "EnemyIntentComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Enemy target tag and chase speed.",
+      "usedBy": [
+        "enemy"
+      ]
+    },
+    {
+      "name": "enemy",
+      "exportName": "Enemy",
+      "dataType": "EnemyComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Enemy contact damage, cooldown, and score value.",
+      "usedBy": [
+        "enemy"
+      ]
+    },
+    {
+      "name": "projectile",
+      "exportName": "Projectile",
+      "dataType": "ProjectileComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Projectile team, owner, and damage payload.",
+      "usedBy": [
+        "projectile"
+      ]
+    },
+    {
+      "name": "lifetime",
+      "exportName": "Lifetime",
+      "dataType": "LifetimeComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Remaining lifetime in milliseconds before entity destruction.",
+      "usedBy": [
+        "projectile"
+      ]
+    },
+    {
+      "name": "spawner",
+      "exportName": "Spawner",
+      "dataType": "SpawnerComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Wave spawn interval, timer, cap, and count state.",
+      "usedBy": [
+        "enemySpawner"
+      ]
+    },
+    {
+      "name": "body",
+      "exportName": "Body",
+      "dataType": "BodyComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Static/dynamic body marker used by collision movement.",
+      "usedBy": [
+        "player",
+        "enemy",
+        "wall"
+      ]
+    },
+    {
+      "name": "cameraTarget",
+      "exportName": "CameraTarget",
+      "dataType": "CameraTargetComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Priority marker for selecting the camera follow target.",
+      "usedBy": [
+        "player"
+      ]
+    },
+    {
+      "name": "debugLabel",
+      "exportName": "DebugLabel",
+      "dataType": "DebugLabelComponent",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Human-readable debug label for snapshots and generated examples.",
+      "usedBy": [
+        "player",
+        "enemy",
+        "enemySpawner"
+      ]
+    }
   ]
 }
