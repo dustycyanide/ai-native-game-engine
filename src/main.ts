@@ -44,20 +44,39 @@ if (!context) {
 }
 
 const canvasContext = context;
+let canvasSize = { width: 1, height: 1 };
 
 hudElement.innerHTML = `
   <section class="forge-hud" aria-label="Game Forge scaffold status">
-    <div>
-      <strong>Game Forge</strong>
-      <span>TypeScript + Vite scaffold</span>
+    <div class="forge-title">
+      <span>Game Forge</span>
+      <strong>Scaffold workspace</strong>
     </div>
-    <div class="forge-pill">seed ${seed}</div>
-    <div class="forge-pill">browser boot ok</div>
+    <dl class="forge-status-list">
+      <div>
+        <dt>Seed</dt>
+        <dd>${seed}</dd>
+      </div>
+      <div>
+        <dt>Route</dt>
+        <dd>Vite</dd>
+      </div>
+      <div>
+        <dt>Runtime</dt>
+        <dd>Booted</dd>
+      </div>
+    </dl>
   </section>
 `;
 
 debugElement.innerHTML = `
-  <pre class="forge-debug" aria-label="Game Forge scaffold debug state"></pre>
+  <section class="forge-debug-card" aria-label="Game Forge scaffold debug state">
+    <div class="forge-debug-header">
+      <span>Devtools snapshot</span>
+      <span>live</span>
+    </div>
+    <pre class="forge-debug"></pre>
+  </section>
 `;
 
 const debugPanel = debugElement.querySelector<HTMLPreElement>(".forge-debug");
@@ -81,28 +100,36 @@ function createSnapshot(): ForgeScaffoldSnapshot {
 }
 
 function resizeCanvas(): void {
-  const pixelRatio = window.devicePixelRatio || 1;
-  const width = Math.max(1, Math.floor(canvasElement.clientWidth * pixelRatio));
-  const height = Math.max(1, Math.floor(canvasElement.clientHeight * pixelRatio));
+  const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
+  const width = Math.max(1, Math.floor(canvasElement.clientWidth));
+  const height = Math.max(1, Math.floor(canvasElement.clientHeight));
+  const backingWidth = Math.floor(width * pixelRatio);
+  const backingHeight = Math.floor(height * pixelRatio);
 
-  if (canvasElement.width !== width || canvasElement.height !== height) {
-    canvasElement.width = width;
-    canvasElement.height = height;
+  if (canvasElement.width !== backingWidth || canvasElement.height !== backingHeight) {
+    canvasElement.width = backingWidth;
+    canvasElement.height = backingHeight;
   }
+
+  canvasContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  canvasSize = { width, height };
 }
 
 function drawScaffold(): void {
-  const width = canvasElement.width;
-  const height = canvasElement.height;
+  const { width, height } = canvasSize;
   const centerX = width / 2;
   const centerY = height / 2;
   const pulse = 0.5 + Math.sin(frame / 36) * 0.5;
+  const stageWidth = Math.min(320, Math.max(220, width - 48));
+  const stageHeight = Math.min(176, Math.max(128, height - 180));
+  const stageX = centerX - stageWidth / 2;
+  const stageY = centerY - stageHeight / 2;
 
   canvasContext.clearRect(0, 0, width, height);
-  canvasContext.fillStyle = "#111318";
+  canvasContext.fillStyle = "rgb(16 18 23)";
   canvasContext.fillRect(0, 0, width, height);
 
-  canvasContext.strokeStyle = "rgba(148, 163, 184, 0.16)";
+  canvasContext.strokeStyle = "rgb(60 68 82 / 0.36)";
   canvasContext.lineWidth = 1;
   for (let x = 0; x < width; x += 48) {
     canvasContext.beginPath();
@@ -118,23 +145,42 @@ function drawScaffold(): void {
     canvasContext.stroke();
   }
 
-  canvasContext.fillStyle = `rgba(74, 222, 128, ${0.16 + pulse * 0.08})`;
+  canvasContext.fillStyle = "rgb(18 22 28)";
+  canvasContext.strokeStyle = "rgb(98 113 134 / 0.72)";
+  canvasContext.lineWidth = 1;
+  canvasContext.fillRect(stageX, stageY, stageWidth, stageHeight);
+  canvasContext.strokeRect(stageX, stageY, stageWidth, stageHeight);
+
+  canvasContext.strokeStyle = "rgb(78 91 110 / 0.6)";
   canvasContext.beginPath();
-  canvasContext.arc(centerX, centerY, Math.min(width, height) * 0.14, 0, Math.PI * 2);
+  canvasContext.moveTo(centerX, stageY + 24);
+  canvasContext.lineTo(centerX, stageY + stageHeight - 24);
+  canvasContext.moveTo(stageX + 24, centerY);
+  canvasContext.lineTo(stageX + stageWidth - 24, centerY);
+  canvasContext.stroke();
+
+  canvasContext.fillStyle = `rgb(88 213 141 / ${0.12 + pulse * 0.08})`;
+  canvasContext.beginPath();
+  canvasContext.arc(centerX, centerY, 46, 0, Math.PI * 2);
   canvasContext.fill();
 
-  canvasContext.strokeStyle = "#4ade80";
-  canvasContext.lineWidth = 3;
-  canvasContext.strokeRect(centerX - 96, centerY - 56, 192, 112);
+  canvasContext.strokeStyle = "rgb(88 213 141)";
+  canvasContext.lineWidth = 2;
+  canvasContext.strokeRect(centerX - 72, centerY - 40, 144, 80);
 
-  canvasContext.fillStyle = "#f8fafc";
-  canvasContext.font = "700 32px Inter, system-ui, sans-serif";
+  canvasContext.fillStyle = "rgb(238 243 248)";
+  canvasContext.font = "700 20px Inter, system-ui, sans-serif";
   canvasContext.textAlign = "center";
-  canvasContext.fillText("Game Forge", centerX, centerY - 8);
+  canvasContext.fillText("Scaffold Scene", centerX, centerY - 6);
 
-  canvasContext.fillStyle = "#cbd5e1";
-  canvasContext.font = "16px Inter, system-ui, sans-serif";
-  canvasContext.fillText("scaffold ready", centerX, centerY + 24);
+  canvasContext.fillStyle = "rgb(185 197 212)";
+  canvasContext.font = "13px Inter, system-ui, sans-serif";
+  canvasContext.fillText(`frame ${frame} | seed ${seed}`, centerX, centerY + 20);
+
+  canvasContext.fillStyle = "rgb(148 162 181)";
+  canvasContext.font = "12px Inter, system-ui, sans-serif";
+  canvasContext.textAlign = "left";
+  canvasContext.fillText("viewport", stageX + 12, stageY + 20);
 }
 
 function render(): void {

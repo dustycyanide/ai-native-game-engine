@@ -60,6 +60,15 @@ Out of scope:
   - Added npm script aliases for CLI/docs/generator help and pinned Vite/Vitest
     to Node 18-compatible versions without known npm audit findings.
   - Ran `npm install`, creating `package-lock.json`.
+- UI/UX scaffold pass:
+  - Reworked the visible route into restrained product-tool chrome with a
+    compact scaffold status panel and a titled devtools snapshot panel.
+  - Made the debug snapshot panel scrollable/clickable while keeping the HUD
+    non-interactive.
+  - Updated the canvas scaffold drawing to use CSS-pixel sizing on high-DPI
+    displays and a less hero-like viewport label.
+  - Added responsive rules for narrow and short viewports without adding engine,
+    gameplay, or harness depth.
 
 ## Checks Run
 
@@ -79,6 +88,20 @@ Out of scope:
 - `npm run generate:help` - passed.
 - `node bin/forge.js eval` - passed.
 - `npm run build` - passed.
+- UI/UX pass verification:
+  - `git diff --check` - passed.
+  - `npm run typecheck` - passed.
+  - `npm run test` - passed, 1 file / 3 tests.
+  - `npm run eval` - passed, scaffold JSON report returned.
+  - `npm run build` - passed.
+  - Browser smoke:
+    - Started Vite at `http://127.0.0.1:5174/`; port 5173 was already in use.
+    - Playwright desktop viewport 1280x720: HUD visible, debug panel visible,
+      devtools snapshot present, canvas center pixel nonblank, and no page or
+      console errors.
+    - Playwright mobile viewport 390x844: HUD visible, debug panel visible,
+      devtools snapshot present, canvas center pixel nonblank, and no page or
+      console errors.
 - Browser smoke:
   - Started Vite at `http://127.0.0.1:5173/`.
   - Initial Playwright launch was blocked by missing Chromium in
