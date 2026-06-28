@@ -58,14 +58,19 @@ export function createGeneratorHelp(): string {
     "Game Forge generator",
     "",
     "Usage:",
-    "  forge generate component --name <name> --out <dir>",
-    "  forge generate system --name <name> --out <dir>",
-    "  forge generate prefab --name <name> --out <dir>",
-    "  forge generate scene --name <name> --out <dir>",
-    "  forge generate eval --name <name> --out <dir>",
-    "  forge generate assets --out <dir>",
+    "  forge generate component --name <name> [--out <dir>]",
+    "  forge generate system --name <name> [--out <dir>]",
+    "  forge generate prefab --name <name> [--out <dir>]",
+    "  forge generate scene --name <name> [--out <dir>]",
+    "  forge generate eval --name <name> [--out <dir>]",
+    "  forge generate assets [--out <dir>]",
+    "",
+    "Defaults:",
+    "  code generators: src/game/generated",
+    "  assets: generated/assets",
     "",
     "Examples:",
+    "  forge generate component --name ScoreValue",
     "  forge generate component --name ScoreValue --out src/game/generated",
     "  forge generate system --name SpawnDirector --out src/game/generated",
     "  forge generate assets --out generated/assets"
@@ -87,7 +92,7 @@ export function parseGenerateRequest(args: readonly string[]): GenerateRequest {
   const outputDir =
     readStringOption(rest, "out") ??
     readStringOption(rest, "output") ??
-    (kindInput === "assets" ? "generated/assets" : "generated");
+    (kindInput === "assets" ? "generated/assets" : "src/game/generated");
 
   if (kindInput !== "assets" && (name === undefined || name.trim().length === 0)) {
     throw new Error(`forge generate ${kindInput} requires --name <name>.`);

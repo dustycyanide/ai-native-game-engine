@@ -7,6 +7,7 @@ import {
   createPrefabIndex,
   createSystemIndex,
   generateFiles,
+  runGenerateCommand,
   writeGeneratedDocs
 } from "../src/harness";
 
@@ -38,6 +39,26 @@ describe("CLI generators", () => {
     expect(generated).toContain("defineComponent<ScoreValueComponent>");
     expect(generated).toContain("export const ScoreValue");
     expect(generated).toContain("\"scoreValue\"");
+  });
+
+  it("defaults code generators into the typechecked game generated directory", () => {
+    const repoRoot = makeTempDir();
+    const report = runGenerateCommand(["component", "--name", "Defaulted"], repoRoot);
+    const generatedPath = path.join(
+      repoRoot,
+      "src/game/generated/defaulted.component.ts"
+    );
+
+    expect(report.outputDir).toBe("src/game/generated");
+    expect(report.files).toMatchObject([
+      {
+        action: "created",
+        path: "src/game/generated/defaulted.component.ts"
+      }
+    ]);
+    expect(fs.readFileSync(generatedPath, "utf8")).toContain(
+      "defineComponent<DefaultedComponent>"
+    );
   });
 
   it("writes deterministic placeholder asset files and a manifest", () => {
