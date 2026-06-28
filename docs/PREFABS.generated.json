@@ -1,9 +1,122 @@
 {
+  "kind": "game-forge.prefabs-index",
+  "source": "src/engine/gameplay/arena.ts",
+  "scene": "arena_01",
   "prefabs": [
-    { "name": "Player", "params": ["x", "y"] },
-    { "name": "Enemy", "params": ["x", "y", "speed"] },
-    { "name": "Wall", "params": ["x", "y", "w", "h"] },
-    { "name": "EnemySpawner", "params": ["x", "y", "rate"] },
-    { "name": "Projectile", "params": ["x", "y", "vx", "vy"] }
+    {
+      "id": "player",
+      "exportName": "playerPrefab",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Spawnable controlled actor with movement, health, collision, sprite, and camera target components.",
+      "args": [
+        "x:number",
+        "y:number"
+      ],
+      "tags": [
+        "player",
+        "actor"
+      ],
+      "components": [
+        "position",
+        "velocity",
+        "health",
+        "collider",
+        "body",
+        "sprite",
+        "playerController",
+        "cameraTarget",
+        "debugLabel"
+      ]
+    },
+    {
+      "id": "enemy",
+      "exportName": "enemyPrefab",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Spawnable chasing enemy with deterministic optional random position fallback.",
+      "args": [
+        "name:string",
+        "x?:number",
+        "y?:number",
+        "speed?:number"
+      ],
+      "tags": [
+        "enemy",
+        "actor"
+      ],
+      "components": [
+        "position",
+        "velocity",
+        "health",
+        "collider",
+        "body",
+        "sprite",
+        "enemyIntent",
+        "enemy",
+        "debugLabel"
+      ]
+    },
+    {
+      "id": "wall",
+      "exportName": "wallPrefab",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Static solid AABB obstacle used for arena boundaries.",
+      "args": [
+        "name:string",
+        "x:number",
+        "y:number",
+        "width:number",
+        "height:number"
+      ],
+      "tags": [
+        "wall",
+        "solid"
+      ],
+      "components": [
+        "position",
+        "collider",
+        "body",
+        "sprite"
+      ]
+    },
+    {
+      "id": "projectile",
+      "exportName": "projectilePrefab",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Trigger projectile carrying owner, team, damage, velocity, sprite, and lifetime data.",
+      "args": [
+        "owner:EntityId",
+        "x:number",
+        "y:number",
+        "velocityX:number",
+        "velocityY:number",
+        "damage:number",
+        "team:\"player\"|\"enemy\""
+      ],
+      "tags": [
+        "projectile"
+      ],
+      "components": [
+        "position",
+        "velocity",
+        "collider",
+        "sprite",
+        "projectile",
+        "lifetime"
+      ]
+    },
+    {
+      "id": "enemySpawner",
+      "exportName": "spawnerPrefab",
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Singleton wave spawner state used by the arena enemy spawning system.",
+      "args": [],
+      "tags": [
+        "spawner"
+      ],
+      "components": [
+        "spawner",
+        "debugLabel"
+      ]
+    }
   ]
 }

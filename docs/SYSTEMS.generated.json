@@ -1,12 +1,89 @@
 {
+  "kind": "game-forge.systems-index",
+  "source": "src/engine/gameplay/arena.ts",
+  "phaseOrder": [
+    "preUpdate",
+    "input",
+    "ai",
+    "physics",
+    "gameplay",
+    "animation",
+    "camera",
+    "renderSync",
+    "postUpdate"
+  ],
   "systems": [
-    { "name": "PlayerMovementSystem", "phase": "input" },
-    { "name": "EnemySpawnerSystem", "phase": "ai" },
-    { "name": "EnemyChaseSystem", "phase": "ai" },
-    { "name": "ProjectileSystem", "phase": "gameplay" },
-    { "name": "LifetimeSystem", "phase": "gameplay" },
-    { "name": "PhysicsSystem", "phase": "physics" },
-    { "name": "CameraFollowSystem", "phase": "camera" },
-    { "name": "DebugMetricsSystem", "phase": "postUpdate" }
+    {
+      "id": "arena.playerInput",
+      "exportName": "playerInputSystem",
+      "phase": "input",
+      "order": 0,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Reads action input, moves the player, tracks aim, and fires projectiles."
+    },
+    {
+      "id": "arena.enemySpawner",
+      "exportName": "enemySpawnerSystem",
+      "phase": "ai",
+      "order": -10,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Maintains the arena enemy cap with deterministic seeded spawn points."
+    },
+    {
+      "id": "arena.enemyChase",
+      "exportName": "enemyChaseSystem",
+      "phase": "ai",
+      "order": 0,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Steers live enemies toward the tagged player entity."
+    },
+    {
+      "id": "arena.physics",
+      "exportName": "physicsSystem",
+      "phase": "physics",
+      "order": 0,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Integrates moving bodies against arena bounds and solid colliders."
+    },
+    {
+      "id": "arena.projectiles",
+      "exportName": "projectileSystem",
+      "phase": "gameplay",
+      "order": 0,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Resolves projectile wall hits and player projectile damage."
+    },
+    {
+      "id": "arena.enemyContactDamage",
+      "exportName": "enemyContactDamageSystem",
+      "phase": "gameplay",
+      "order": 5,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Applies cooldown-gated contact damage from enemies to the player."
+    },
+    {
+      "id": "arena.lifetime",
+      "exportName": "lifetimeSystem",
+      "phase": "gameplay",
+      "order": 20,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Destroys entities whose lifetime has expired."
+    },
+    {
+      "id": "arena.cameraFollow",
+      "exportName": "cameraFollowSystem",
+      "phase": "camera",
+      "order": 0,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Writes the arena camera resource from the highest-priority target."
+    },
+    {
+      "id": "arena.debugMetrics",
+      "exportName": "debugMetricsSystem",
+      "phase": "postUpdate",
+      "order": 0,
+      "source": "src/engine/gameplay/arena.ts",
+      "summary": "Publishes entity counts, score, and player health debug metrics."
+    }
   ]
 }

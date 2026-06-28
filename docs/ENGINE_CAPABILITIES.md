@@ -1,7 +1,6 @@
 # Engine Capabilities
 
-This document describes the first Game Forge vertical slice. Regenerate the
-machine-readable indexes with:
+Generated from the current Game Forge source indexes. Regenerate with:
 
 ```bash
 npm run generate:docs
@@ -18,11 +17,11 @@ npm run generate:docs
 
 ## ECS
 
+- 14 indexed sample components from `src/engine/gameplay/arena.ts`.
 - Entity IDs with names and tags.
 - Plain serializable component data.
 - Query by component set.
-- System phases: `preUpdate`, `input`, `ai`, `physics`, `gameplay`,
-  `animation`, `camera`, `renderSync`, `postUpdate`.
+- System phases: `preUpdate`, `input`, `ai`, `physics`, `gameplay`, `animation`, `camera`, `renderSync`, `postUpdate`.
 - Debug metrics, warnings, and logs available in snapshots.
 
 ## Rendering
@@ -53,7 +52,13 @@ npm run generate:docs
 - `forge sim` for deterministic headless simulation.
 - `forge inspect` for structured snapshots.
 - `forge eval` for build/playability-style smoke checks.
-- `forge screenshot` for browser screenshots when Playwright can launch a
-  browser.
-- Repo indexer and code generators for components, systems, prefabs, scenes,
-  evals, and docs.
+- `forge screenshot` for browser screenshots when Playwright can launch a browser.
+- `forge docs` regenerates engine capability, API, component, system, and prefab docs.
+- `forge generate component|system|prefab|scene|eval|assets --out <dir>` writes deterministic starter files.
+
+## Indexed Sample Surface
+
+- Scene: `arena_01`.
+- Components: `position`, `velocity`, `health`, `collider`, `sprite`, `playerController`, `enemyIntent`, `enemy`, `projectile`, `lifetime`, `spawner`, `body`, `cameraTarget`, `debugLabel`.
+- Systems: `arena.playerInput`, `arena.enemySpawner`, `arena.enemyChase`, `arena.physics`, `arena.projectiles`, `arena.enemyContactDamage`, `arena.lifetime`, `arena.cameraFollow`, `arena.debugMetrics`.
+- Prefabs: `player`, `enemy`, `wall`, `projectile`, `enemySpawner`.

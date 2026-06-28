@@ -3,14 +3,15 @@ import process from "node:process";
 import {
   captureBrowserScreenshot,
   createCommandHelp,
-  createPlaceholderAssetManifest,
-  indexRepository,
+  createGeneratorHelp,
   parseCliOptions,
   readInputScriptReference,
   runArenaSimulation,
   runDeterministicReplay,
+  runGenerateCommand,
   runGameForgeEval,
   scaffoldCommands,
+  writeGeneratedDocs,
   type ForgeCommand
 } from "../harness";
 
@@ -28,15 +29,7 @@ async function main(command: string, args: readonly string[]): Promise<void> {
   }
 
   if (command === "generate" && args.includes("--help")) {
-    console.log([
-      "Game Forge generator scaffold",
-      "",
-      "Available once CODX-8 implements generation:",
-      "  forge generate topdown --name <name>",
-      "  forge generate platformer --name <name>",
-      "  forge generate system --name <name>",
-      "  forge generate prefab --name <name>"
-    ].join("\n"));
+    console.log(createGeneratorHelp());
     return;
   }
 
@@ -114,28 +107,16 @@ async function main(command: string, args: readonly string[]): Promise<void> {
       return;
     }
     case "docs": {
-      printJson({
-        kind: "game-forge.docs",
-        status: "ok",
-        docs: [
-          "docs/ENGINE_CAPABILITIES.md",
-          "docs/API_REFERENCE.generated.md",
-          "docs/COMPONENTS.generated.json",
-          "docs/SYSTEMS.generated.json",
-          "docs/PREFABS.generated.json"
-        ],
-        repoIndex: indexRepository(process.cwd()),
-        placeholderAssets: createPlaceholderAssetManifest()
-      });
+      printJson(
+        writeGeneratedDocs({
+          repoRoot: process.cwd(),
+          outputDir: options.output
+        })
+      );
       return;
     }
     case "generate": {
-      printJson({
-        kind: "game-forge.generator",
-        status: "stub",
-        summary:
-          "Template and code generation are reserved for CODX-8. Use forge generate --help for the planned command surface."
-      });
+      printJson(runGenerateCommand(args, process.cwd()));
       return;
     }
   }

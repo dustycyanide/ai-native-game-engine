@@ -89,7 +89,7 @@ export function createScaffoldReport(
       return {
         ...shared,
         status: "ok",
-        summary: "Docs command is wired to report generated-doc entry points.",
+        summary: "Docs command regenerates generated engine docs and JSON indexes.",
         checks: [
           "docs/ENGINE_CAPABILITIES.md",
           "docs/API_REFERENCE.generated.md",
@@ -101,9 +101,17 @@ export function createScaffoldReport(
     case "generate":
       return {
         ...shared,
-        status: "stub",
-        summary: "Generator help is wired; template/code generation belongs to CODX-8.",
-        checks: ["generate topdown --name <name>", "generate system --name <name>"]
+        status: "ok",
+        summary:
+          "Generator command writes deterministic components, systems, prefabs, scenes, evals, and placeholder assets.",
+        checks: [
+          "generate component --name <name> --out <dir>",
+          "generate system --name <name> --out <dir>",
+          "generate prefab --name <name> --out <dir>",
+          "generate scene --name <name> --out <dir>",
+          "generate eval --name <name> --out <dir>",
+          "generate assets --out <dir>"
+        ]
       };
   }
 }
@@ -127,6 +135,7 @@ export function createCommandHelp(): string {
     "  forge inspect --scene arena_01 --frames 120 --world",
     "  forge screenshot --scene arena_01 --frames 120",
     "  forge docs",
+    "  forge generate component --name ScoreValue --out src/game/generated",
     "  forge generate --help"
   ].join("\n");
 }
