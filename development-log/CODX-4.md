@@ -49,4 +49,44 @@ Out of scope:
 
 ## Worker Updates
 
-- Pending worker handoff.
+- Implemented the runnable Vite scaffold:
+  - Replaced missing runtime imports in `src/main.ts` with a visible canvas/HUD
+    scaffold screen and a minimal `window.__FORGE_DEVTOOLS__` snapshot bridge.
+  - Added `src/cli/forge.ts` and `src/harness/scaffold.ts` so `eval`, `sim`,
+    `inspect`, `screenshot`, `docs`, and generator help commands return useful
+    scaffold responses.
+  - Added `tests/scaffold.test.ts` with Vitest coverage for required command
+    exposure and deterministic argument parsing.
+  - Added npm script aliases for CLI/docs/generator help and pinned Vite/Vitest
+    to Node 18-compatible versions without known npm audit findings.
+  - Ran `npm install`, creating `package-lock.json`.
+
+## Checks Run
+
+- `npm install` - passed.
+- `npm audit --json` - initially reported Vite/Vitest dev dependency findings;
+  updated to Node 18-compatible patched versions and reinstalled.
+- `npm audit --audit-level=moderate` - passed with 0 vulnerabilities after the
+  dependency update.
+- `npm run typecheck` - passed.
+- `npm run test` - passed, 1 file / 3 tests.
+- `npm run eval` - passed, scaffold JSON report returned.
+- `npm run sim` - passed, scaffold JSON report returned.
+- `npm run inspect` - passed, scaffold JSON report returned.
+- `npm run screenshot` - passed as a wired stub; real browser screenshot capture
+  remains CODX-7 scope.
+- `npm run docs` - passed, generated-doc entry points reported.
+- `npm run generate:help` - passed.
+- `node bin/forge.js eval` - passed.
+- `npm run build` - passed.
+- Browser smoke:
+  - Started Vite at `http://127.0.0.1:5173/`.
+  - Initial Playwright launch was blocked by missing Chromium in
+    `/root/.cache/ms-playwright`; ran `npx playwright install chromium`.
+  - Retried browser smoke successfully: HUD visible, devtools snapshot present,
+    canvas center pixel nonblank, and no page errors.
+
+## Blockers
+
+- No active blocker. Browser automation required a one-time Playwright Chromium
+  download before the smoke check could run.
