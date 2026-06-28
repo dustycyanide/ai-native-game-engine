@@ -1,0 +1,18 @@
+{
+  "components": [
+    "Transform",
+    "Sprite",
+    "Collider",
+    "Body",
+    "PlayerController",
+    "Enemy",
+    "Health",
+    "CameraTarget",
+    "Projectile",
+    "Spawner",
+    "Lifetime",
+    "Pickup",
+    "Goal",
+    "DebugLabel"
+  ]
+}

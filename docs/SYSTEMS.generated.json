@@ -1,0 +1,12 @@
+{
+  "systems": [
+    { "name": "PlayerMovementSystem", "phase": "input" },
+    { "name": "EnemySpawnerSystem", "phase": "ai" },
+    { "name": "EnemyChaseSystem", "phase": "ai" },
+    { "name": "ProjectileSystem", "phase": "gameplay" },
+    { "name": "LifetimeSystem", "phase": "gameplay" },
+    { "name": "PhysicsSystem", "phase": "physics" },
+    { "name": "CameraFollowSystem", "phase": "camera" },
+    { "name": "DebugMetricsSystem", "phase": "postUpdate" }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "prefabs": [
+    { "name": "Player", "params": ["x", "y"] },
+    { "name": "Enemy", "params": ["x", "y", "speed"] },
+    { "name": "Wall", "params": ["x", "y", "w", "h"] },
+    { "name": "EnemySpawner", "params": ["x", "y", "rate"] },
+    { "name": "Projectile", "params": ["x", "y", "vx", "vy"] }
+  ]
+}
