@@ -45,4 +45,32 @@ Out of scope:
 
 ## Worker Updates
 
-- Pending worker handoff.
+- Implemented deterministic core runtime resources:
+  - `SeededRandom` with repeatable sequences and resumable snapshots.
+  - `DeterministicClock` with fixed-step frame/time snapshots.
+  - `EventBus`, `DebugState`, and serializable resource helpers.
+- Implemented ECS APIs:
+  - `World` with `spawn`, `destroy`, `get`, `set`, `remove`, `query`,
+    `findTagged`, `serialize`, and `load`.
+  - Typed `defineComponent` helpers for plain serializable component data.
+  - Ordered `SystemScheduler` with source-brief phases:
+    `preUpdate`, `input`, `ai`, `physics`, `gameplay`, `animation`, `camera`,
+    `renderSync`, and `postUpdate`.
+- Implemented scene APIs:
+  - `definePrefab` and `defineScene` helpers.
+  - Sample `arena_01` scene that spawns one player, four enemies, four walls,
+    and exposes simple AI/movement systems.
+- Added unit coverage in `tests/ecs-runtime.test.ts` for world spawn/query/tag
+  behavior, scheduler order/context, snapshot load/resume, seeded random, and
+  deterministic sample scene simulation.
+
+## Checks
+
+- `npm run typecheck`: passed.
+- `npm run test`: passed, 8 tests across 2 files.
+- `npm run eval`: passed scaffold eval.
+- `npm run build`: passed.
+
+## Blockers
+
+- None.
