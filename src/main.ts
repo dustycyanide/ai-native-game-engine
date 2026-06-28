@@ -3,7 +3,8 @@ import {
   createForgeDevtoolsApi,
   createSystemScheduler,
   createWorld,
-  installForgeDevtools
+  installForgeDevtools,
+  type RandomSeed
 } from "./engine";
 import {
   ARENA_STATE_RESOURCE,
@@ -36,7 +37,9 @@ import type {
 } from "./engine/devtools";
 
 const FIXED_DELTA_MS = 1000 / 60;
-const seed = 123;
+const runtimeParams = new URLSearchParams(window.location.search);
+const seed = readRuntimeSeed(runtimeParams);
+const harnessMode = runtimeParams.get("harness") === "1";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas");
 const hudRoot = document.querySelector<HTMLElement>("#hud-root");
@@ -65,7 +68,7 @@ const renderer = createThreeRendererAdapter({
   background: "#161b22"
 });
 
-let running = true;
+let running = !harnessMode;
 let debugVisible = true;
 let animationId = 0;
 let lastInputSnapshot: InputSnapshot = createEmptyInputSnapshot();
@@ -149,7 +152,7 @@ const uninstallDevtools = installForgeDevtools(
       return { status: "running", frame: world.time.frame };
     },
     step: (frames = 1) => {
-      const count = Math.max(1, Math.min(600, Math.floor(frames)));
+      const count = Math.max(0, Math.min(600, Math.floor(frames)));
 
       for (let frame = 0; frame < count; frame += 1) {
         advanceSimulationFrame();
@@ -215,13 +218,24 @@ const uninstallDevtools = installForgeDevtools(
       renderArena();
       return createArenaDebugSnapshot(world, running ? "running" : "paused");
     },
-    destroyEntity: (entityId: number) => world.destroy(entityId),
+    destroyEntity: (entityId: number) => {
+      const destroyed = world.destroy(entityId);
+
+      if (destroyed) {
+        renderArena();
+      }
+
+      return destroyed;
+    },
     worldSnapshot: () => createArenaWorldSnapshot(world)
   })
 );
 
 renderArena();
-startLoop();
+
+if (running) {
+  startLoop();
+}
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
@@ -350,6 +364,17 @@ function spawnDebugEnemy(): void {
     ...state,
     enemiesSpawned: state.enemiesSpawned + 1
   });
+}
+
+function readRuntimeSeed(params: URLSearchParams): RandomSeed {
+  const value = params.get("seed");
+
+  if (value === null || value.trim().length === 0) {
+    return 123;
+  }
+
+  const numeric = Number(value);
+  return Number.isInteger(numeric) ? numeric : value;
 }
 
 function queryEntitySnapshots(query: ForgeEntityQuery = {}): EntitySnapshot[] {

@@ -4,6 +4,8 @@ import {
   type ScriptedInputDefinition
 } from "../src/engine/input";
 import {
+  buildBrowserRuntimeUrl,
+  parseCliOptions,
   runArenaSimulation,
   runDeterministicReplay,
   runGameForgeEval
@@ -58,6 +60,42 @@ describe("scripted input", () => {
       justPressed: false,
       heldFrames: 2
     });
+  });
+});
+
+describe("CLI and browser harness options", () => {
+  it("lets appended npm args override baked package-script defaults", () => {
+    expect(
+      parseCliOptions([
+        "--scene",
+        "arena_01",
+        "--frames",
+        "600",
+        "--seed",
+        "123",
+        "--",
+        "--frames",
+        "10",
+        "--seed=999"
+      ])
+    ).toMatchObject({
+      scene: "arena_01",
+      frames: 10,
+      seed: 999
+    });
+  });
+
+  it("builds screenshot URLs that pause runtime drift and pass seed/scene", () => {
+    const url = new URL(
+      buildBrowserRuntimeUrl("http://127.0.0.1:5173/", {
+        scene: "arena_01",
+        seed: 999
+      })
+    );
+
+    expect(url.searchParams.get("harness")).toBe("1");
+    expect(url.searchParams.get("scene")).toBe("arena_01");
+    expect(url.searchParams.get("seed")).toBe("999");
   });
 });
 

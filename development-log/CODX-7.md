@@ -90,3 +90,20 @@ Out of scope:
 ## Blockers
 
 - None.
+
+## Review Fixes
+
+- Addressed implementation review follow-up:
+  - Screenshot captures now load the browser runtime with `harness=1`, `scene`,
+    and `seed` query params. Harness mode starts paused, preventing RAF drift
+    before the harness calls `step(frames)`.
+  - `destroyEntity` now repaints after successful mutation so paused screenshots
+    reflect agent-driven entity removal.
+  - CLI option parsing now uses the last occurrence of each option so appended
+    npm args such as `npm run sim -- --frames 10` override package-script
+    defaults.
+- Targeted validation:
+  - `npm run sim -- --frames 10`: pass, output frame 10.
+  - `npm run inspect -- --frames 10`: pass, output frame 10.
+  - `npx tsx src/cli/forge.ts screenshot --seed 999 --frames 1 --out /tmp/codx-7-review.png`:
+    pass, `framesStepped: 1`, `snapshot.frame: 1`, `snapshot.seed: 999`.

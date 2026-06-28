@@ -1,11 +1,12 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import type { RandomSeed } from "../engine";
 import type { ArenaDebugSnapshot } from "../engine/gameplay";
 
 export type BrowserScreenshotOptions = {
   scene?: string;
-  seed?: number | string;
+  seed?: RandomSeed;
   frames?: number;
   outputPath?: string;
   repoRoot?: string;
@@ -17,6 +18,7 @@ export type BrowserScreenshotReport = {
   scene: string;
   outputPath?: string;
   url?: string;
+  requestedSeed: RandomSeed;
   framesStepped: number;
   snapshot?: ArenaDebugSnapshot;
   reason?: string;
@@ -27,6 +29,7 @@ export async function captureBrowserScreenshot(
 ): Promise<BrowserScreenshotReport> {
   const repoRoot = options.repoRoot ?? process.cwd();
   const scene = options.scene ?? "arena_01";
+  const requestedSeed = options.seed ?? 123;
   const frames = normalizeFrameCount(options.frames ?? 120);
   const outputPath = path.resolve(
     repoRoot,
@@ -45,20 +48,25 @@ export async function captureBrowserScreenshot(
         viewport: { width: 1280, height: 720 },
         deviceScaleFactor: 1
       });
-      const url = server.url;
+      const url = buildBrowserRuntimeUrl(server.url, {
+        scene,
+        seed: requestedSeed
+      });
 
       await page.goto(url, { waitUntil: "networkidle" });
       await page.waitForFunction(() => window.__FORGE_DEVTOOLS__ !== undefined);
-      await page.evaluate((stepFrames) => {
-        window.__FORGE_DEVTOOLS__?.pause();
-        window.__FORGE_DEVTOOLS__?.step(stepFrames);
+      const snapshot = await page.evaluate((stepFrames) => {
+        const devtools = window.__FORGE_DEVTOOLS__;
+
+        if (devtools === undefined) {
+          throw new Error("Game Forge devtools bridge was not installed.");
+        }
+
+        devtools.pause();
+        return stepFrames > 0 ? devtools.step(stepFrames) : devtools.snapshot();
       }, frames);
       await mkdir(path.dirname(outputPath), { recursive: true });
       await page.screenshot({ path: outputPath, fullPage: false });
-
-      const snapshot = await page.evaluate(() =>
-        window.__FORGE_DEVTOOLS__?.snapshot()
-      );
 
       return {
         kind: "game-forge.browser-screenshot",
@@ -66,8 +74,9 @@ export async function captureBrowserScreenshot(
         scene,
         outputPath,
         url,
+        requestedSeed,
         framesStepped: frames,
-        ...(snapshot === undefined ? {} : { snapshot })
+        snapshot
       };
     } finally {
       await browser.close();
@@ -78,13 +87,30 @@ export async function captureBrowserScreenshot(
       status: isBrowserLaunchError(error) ? "skipped" : "failed",
       scene,
       outputPath,
-      url: server.url,
+      url: buildBrowserRuntimeUrl(server.url, {
+        scene,
+        seed: requestedSeed
+      }),
+      requestedSeed,
       framesStepped: frames,
       reason: error instanceof Error ? error.message : String(error)
     };
   } finally {
     await server.close();
   }
+}
+
+export function buildBrowserRuntimeUrl(
+  baseUrl: string,
+  options: { scene: string; seed: RandomSeed }
+): string {
+  const url = new URL(baseUrl);
+
+  url.searchParams.set("harness", "1");
+  url.searchParams.set("scene", options.scene);
+  url.searchParams.set("seed", String(options.seed));
+
+  return url.toString();
 }
 
 async function startViteServer(

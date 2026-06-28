@@ -5,6 +5,7 @@ import {
   createCommandHelp,
   createPlaceholderAssetManifest,
   indexRepository,
+  parseCliOptions,
   readInputScriptReference,
   runArenaSimulation,
   runDeterministicReplay,
@@ -142,80 +143,6 @@ async function main(command: string, args: readonly string[]): Promise<void> {
 
 function isForgeCommand(value: string): value is ForgeCommand {
   return scaffoldCommands.includes(value as ForgeCommand);
-}
-
-type CliOptions = {
-  scene: string;
-  seed?: number | string;
-  frames?: number;
-  script?: string;
-  includeWorld: boolean;
-  output?: string;
-};
-
-function parseCliOptions(args: readonly string[]): CliOptions {
-  return {
-    scene: readStringOption(args, "scene") ?? "arena_01",
-    seed: readSeedOption(args, "seed"),
-    frames: readNumberOption(args, "frames"),
-    script: readStringOption(args, "script"),
-    includeWorld: hasFlag(args, "world") || hasFlag(args, "include-world"),
-    output: readStringOption(args, "out") ?? readStringOption(args, "output")
-  };
-}
-
-function readStringOption(
-  args: readonly string[],
-  name: string
-): string | undefined {
-  const prefix = `--${name}=`;
-  const inlineValue = args.find((arg) => arg.startsWith(prefix));
-
-  if (inlineValue) {
-    return inlineValue.slice(prefix.length);
-  }
-
-  const optionIndex = args.indexOf(`--${name}`);
-  const value = optionIndex >= 0 ? args[optionIndex + 1] : undefined;
-
-  return value && !value.startsWith("--") ? value : undefined;
-}
-
-function readNumberOption(
-  args: readonly string[],
-  name: string
-): number | undefined {
-  const value = readStringOption(args, name);
-
-  if (value === undefined) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isFinite(parsed)) {
-    throw new Error(`--${name} must be a finite number.`);
-  }
-
-  return parsed;
-}
-
-function readSeedOption(
-  args: readonly string[],
-  name: string
-): number | string | undefined {
-  const value = readStringOption(args, name);
-
-  if (value === undefined) {
-    return undefined;
-  }
-
-  const parsed = Number(value);
-  return Number.isInteger(parsed) ? parsed : value;
-}
-
-function hasFlag(args: readonly string[], name: string): boolean {
-  return args.includes(`--${name}`);
 }
 
 function printJson(value: unknown): void {
