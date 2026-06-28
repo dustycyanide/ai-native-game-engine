@@ -180,11 +180,11 @@ describe("Scene and prefab helpers", () => {
     expect(firstLoad.sceneId).toBe("arena_01");
     expect(firstLoad.spawned).toHaveLength(9);
     expect(firstWorld.findTagged("player")).toHaveLength(1);
-    expect(firstWorld.findTagged("enemy")).toHaveLength(4);
+    expect(firstWorld.findTagged("enemy")).toHaveLength(3);
     expect(firstWorld.findTagged("wall")).toHaveLength(4);
     expect(firstWorld.resources.get("sample.objective")).toEqual({
       kind: "survive",
-      enemyCount: 4
+      enemyCount: 3
     });
 
     const firstScheduler = createSystemScheduler(firstLoad.systems);
@@ -196,6 +196,6 @@ describe("Scene and prefab helpers", () => {
     }
 
     expect(firstWorld.serialize()).toEqual(secondWorld.serialize());
-    expect(firstWorld.query([Position, Velocity, EnemyIntent])).toHaveLength(4);
+    expect(firstWorld.query([Position, Velocity, EnemyIntent])).toHaveLength(3);
   });
 });

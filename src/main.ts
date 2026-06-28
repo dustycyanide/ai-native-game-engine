@@ -1,24 +1,30 @@
 import "./styles.css";
+import {
+  createForgeDevtoolsApi,
+  createSystemScheduler,
+  createWorld,
+  installForgeDevtools
+} from "./engine";
+import {
+  ARENA_STATE_RESOURCE,
+  createArenaDebugSnapshot,
+  enemyPrefab,
+  readArenaState,
+  sampleArenaScene,
+  setArenaInput,
+  type ArenaDebugSnapshot
+} from "./engine/gameplay";
+import {
+  actionJustPressed,
+  createBrowserActionInput
+} from "./engine/input";
+import {
+  createArenaRenderScene,
+  createThreeRendererAdapter
+} from "./engine/render";
 
-type ForgeScaffoldSnapshot = {
-  status: "booted";
-  app: "Game Forge";
-  scene: "scaffold";
-  seed: number;
-  frame: number;
-  commands: string[];
-  nextTickets: string[];
-};
-
-declare global {
-  interface Window {
-    __FORGE_DEVTOOLS__?: {
-      snapshot: () => ForgeScaffoldSnapshot;
-      pause: () => { status: "paused"; frame: number };
-      resume: () => { status: "running"; frame: number };
-    };
-  }
-}
+const FIXED_DELTA_MS = 1000 / 60;
+const seed = 123;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game-canvas");
 const hudRoot = document.querySelector<HTMLElement>("#hud-root");
@@ -31,201 +37,233 @@ if (!canvas || !hudRoot || !debugRoot) {
 const canvasElement = canvas;
 const hudElement = hudRoot;
 const debugElement = debugRoot;
-const seed = 123;
-const commands = ["eval", "sim", "inspect", "screenshot", "docs", "generate"];
-let frame = 0;
+
+const world = createWorld({ seed, fixedDeltaMs: FIXED_DELTA_MS });
+const sceneLoad = sampleArenaScene.load(world, {
+  seed,
+  fixedDeltaMs: FIXED_DELTA_MS
+});
+const scheduler = createSystemScheduler(sceneLoad.systems);
+const input = createBrowserActionInput({
+  target: window,
+  pointerElement: canvasElement
+});
+const renderer = createThreeRendererAdapter({
+  canvas: canvasElement,
+  background: "#101217"
+});
+
 let running = true;
+let debugVisible = true;
 let animationId = 0;
 
-const context = canvasElement.getContext("2d");
-
-if (!context) {
-  throw new Error("Game Forge boot failed: expected a 2D canvas context.");
-}
-
-const canvasContext = context;
-let canvasSize = { width: 1, height: 1 };
-
 hudElement.innerHTML = `
-  <section class="forge-hud" aria-label="Game Forge scaffold status">
+  <section class="forge-hud" aria-label="Game Forge arena status">
     <div class="forge-title">
       <span>Game Forge</span>
-      <strong>Scaffold workspace</strong>
+      <strong>Arena 01</strong>
     </div>
     <dl class="forge-status-list">
       <div>
-        <dt>Seed</dt>
-        <dd>${seed}</dd>
+        <dt>Score</dt>
+        <dd data-hud="score">0</dd>
       </div>
       <div>
-        <dt>Route</dt>
-        <dd>Vite</dd>
+        <dt>HP</dt>
+        <dd data-hud="health">100</dd>
       </div>
       <div>
-        <dt>Runtime</dt>
-        <dd>Booted</dd>
+        <dt>Enemies</dt>
+        <dd data-hud="enemies">0</dd>
+      </div>
+      <div>
+        <dt>Frame</dt>
+        <dd data-hud="frame">0</dd>
       </div>
     </dl>
   </section>
 `;
 
 debugElement.innerHTML = `
-  <section class="forge-debug-card" aria-label="Game Forge scaffold debug state">
+  <section class="forge-debug-card" aria-label="Game Forge arena debug state">
     <div class="forge-debug-header">
       <span>Devtools snapshot</span>
-      <span>live</span>
+      <span data-debug-status>live</span>
     </div>
     <pre class="forge-debug"></pre>
   </section>
 `;
 
-const debugPanel = debugElement.querySelector<HTMLPreElement>(".forge-debug");
+const debugCard = requireElement<HTMLElement>(".forge-debug-card", debugElement);
+const debugPanel = requireElement<HTMLPreElement>(".forge-debug", debugElement);
+const debugStatus = requireElement<HTMLElement>("[data-debug-status]", debugElement);
+const hudScore = requireElement<HTMLElement>("[data-hud='score']", hudElement);
+const hudHealth = requireElement<HTMLElement>("[data-hud='health']", hudElement);
+const hudEnemies = requireElement<HTMLElement>("[data-hud='enemies']", hudElement);
+const hudFrame = requireElement<HTMLElement>("[data-hud='frame']", hudElement);
 
-if (!debugPanel) {
-  throw new Error("Game Forge boot failed: expected debug panel.");
-}
-
-const debugPanelElement = debugPanel;
-
-function createSnapshot(): ForgeScaffoldSnapshot {
-  return {
-    status: "booted",
-    app: "Game Forge",
-    scene: "scaffold",
-    seed,
-    frame,
-    commands,
-    nextTickets: ["CODX-5 deterministic runtime", "CODX-7 harness loop"]
-  };
-}
-
-function resizeCanvas(): void {
-  const pixelRatio = Math.max(1, window.devicePixelRatio || 1);
-  const width = Math.max(1, Math.floor(canvasElement.clientWidth));
-  const height = Math.max(1, Math.floor(canvasElement.clientHeight));
-  const backingWidth = Math.floor(width * pixelRatio);
-  const backingHeight = Math.floor(height * pixelRatio);
-
-  if (canvasElement.width !== backingWidth || canvasElement.height !== backingHeight) {
-    canvasElement.width = backingWidth;
-    canvasElement.height = backingHeight;
-  }
-
-  canvasContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  canvasSize = { width, height };
-}
-
-function drawScaffold(): void {
-  const { width, height } = canvasSize;
-  const centerX = width / 2;
-  const centerY = height / 2;
-  const pulse = 0.5 + Math.sin(frame / 36) * 0.5;
-  const stageWidth = Math.min(320, Math.max(220, width - 48));
-  const stageHeight = Math.min(176, Math.max(128, height - 180));
-  const stageX = centerX - stageWidth / 2;
-  const stageY = centerY - stageHeight / 2;
-
-  canvasContext.clearRect(0, 0, width, height);
-  canvasContext.fillStyle = "rgb(16 18 23)";
-  canvasContext.fillRect(0, 0, width, height);
-
-  canvasContext.strokeStyle = "rgb(60 68 82 / 0.36)";
-  canvasContext.lineWidth = 1;
-  for (let x = 0; x < width; x += 48) {
-    canvasContext.beginPath();
-    canvasContext.moveTo(x, 0);
-    canvasContext.lineTo(x, height);
-    canvasContext.stroke();
-  }
-
-  for (let y = 0; y < height; y += 48) {
-    canvasContext.beginPath();
-    canvasContext.moveTo(0, y);
-    canvasContext.lineTo(width, y);
-    canvasContext.stroke();
-  }
-
-  canvasContext.fillStyle = "rgb(18 22 28)";
-  canvasContext.strokeStyle = "rgb(98 113 134 / 0.72)";
-  canvasContext.lineWidth = 1;
-  canvasContext.fillRect(stageX, stageY, stageWidth, stageHeight);
-  canvasContext.strokeRect(stageX, stageY, stageWidth, stageHeight);
-
-  canvasContext.strokeStyle = "rgb(78 91 110 / 0.6)";
-  canvasContext.beginPath();
-  canvasContext.moveTo(centerX, stageY + 24);
-  canvasContext.lineTo(centerX, stageY + stageHeight - 24);
-  canvasContext.moveTo(stageX + 24, centerY);
-  canvasContext.lineTo(stageX + stageWidth - 24, centerY);
-  canvasContext.stroke();
-
-  canvasContext.fillStyle = `rgb(88 213 141 / ${0.12 + pulse * 0.08})`;
-  canvasContext.beginPath();
-  canvasContext.arc(centerX, centerY, 46, 0, Math.PI * 2);
-  canvasContext.fill();
-
-  canvasContext.strokeStyle = "rgb(88 213 141)";
-  canvasContext.lineWidth = 2;
-  canvasContext.strokeRect(centerX - 72, centerY - 40, 144, 80);
-
-  canvasContext.fillStyle = "rgb(238 243 248)";
-  canvasContext.font = "700 20px Inter, system-ui, sans-serif";
-  canvasContext.textAlign = "center";
-  canvasContext.fillText("Scaffold Scene", centerX, centerY - 6);
-
-  canvasContext.fillStyle = "rgb(185 197 212)";
-  canvasContext.font = "13px Inter, system-ui, sans-serif";
-  canvasContext.fillText(`frame ${frame} | seed ${seed}`, centerX, centerY + 20);
-
-  canvasContext.fillStyle = "rgb(148 162 181)";
-  canvasContext.font = "12px Inter, system-ui, sans-serif";
-  canvasContext.textAlign = "left";
-  canvasContext.fillText("viewport", stageX + 12, stageY + 20);
-}
-
-function render(): void {
-  if (!running) {
-    return;
-  }
-
-  frame += 1;
-  resizeCanvas();
-  drawScaffold();
-  debugPanelElement.textContent = JSON.stringify(createSnapshot(), null, 2);
-  animationId = window.requestAnimationFrame(render);
-}
+renderer.init();
 
 const observer = new ResizeObserver(() => {
-  resizeCanvas();
-  drawScaffold();
+  renderArena();
 });
 
 observer.observe(canvasElement);
 
-window.__FORGE_DEVTOOLS__ = {
-  snapshot: createSnapshot,
-  pause: () => {
-    running = false;
-    window.cancelAnimationFrame(animationId);
-    return { status: "paused", frame };
-  },
-  resume: () => {
-    if (!running) {
-      running = true;
-      render();
-    }
+const uninstallDevtools = installForgeDevtools(
+  window,
+  createForgeDevtoolsApi({
+    snapshot: () => createArenaDebugSnapshot(world, running ? "running" : "paused"),
+    pause: () => {
+      running = false;
+      window.cancelAnimationFrame(animationId);
+      renderArena();
+      return { status: "paused", frame: world.time.frame };
+    },
+    resume: () => {
+      if (!running) {
+        running = true;
+        startLoop();
+      }
 
-    return { status: "running", frame };
-  }
-};
+      return { status: "running", frame: world.time.frame };
+    },
+    step: (frames = 1) => {
+      const count = Math.max(1, Math.min(600, Math.floor(frames)));
 
-render();
+      for (let frame = 0; frame < count; frame += 1) {
+        advanceSimulationFrame();
+      }
+
+      renderArena();
+      return createArenaDebugSnapshot(world, running ? "running" : "paused");
+    },
+    screenshot: () => renderer.screenshot(),
+    spawnEnemy: () => {
+      spawnDebugEnemy();
+      renderArena();
+      return createArenaDebugSnapshot(world, running ? "running" : "paused");
+    },
+    destroyEntity: (entityId: number) => world.destroy(entityId)
+  })
+);
+
+renderArena();
+startLoop();
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
     running = false;
     observer.disconnect();
+    input.dispose();
+    renderer.dispose();
+    uninstallDevtools();
     window.cancelAnimationFrame(animationId);
-    delete window.__FORGE_DEVTOOLS__;
   });
+}
+
+function startLoop(): void {
+  window.cancelAnimationFrame(animationId);
+  animationId = window.requestAnimationFrame(frameLoop);
+}
+
+function frameLoop(): void {
+  advanceSimulationFrame();
+  renderArena();
+
+  if (running) {
+    animationId = window.requestAnimationFrame(frameLoop);
+  }
+}
+
+function advanceSimulationFrame(): void {
+  const inputSnapshot = input.snapshot(world.time.frame + 1);
+
+  if (actionJustPressed(inputSnapshot, "debugToggle")) {
+    debugVisible = !debugVisible;
+    debugCard.hidden = !debugVisible;
+  }
+
+  setArenaInput(world, inputSnapshot);
+  scheduler.step(world, { deltaMs: FIXED_DELTA_MS });
+
+  if (actionJustPressed(inputSnapshot, "pause")) {
+    running = false;
+    window.cancelAnimationFrame(animationId);
+  }
+}
+
+function renderArena(): void {
+  renderer.resize(
+    canvasElement.clientWidth,
+    canvasElement.clientHeight,
+    window.devicePixelRatio || 1
+  );
+  renderer.beginFrame();
+  renderer.drawScene(createArenaRenderScene(world));
+  renderer.endFrame();
+
+  const snapshot = createArenaDebugSnapshot(
+    world,
+    running ? "running" : "paused"
+  );
+
+  updateHud(snapshot);
+  updateDebugPanel(snapshot);
+}
+
+function updateHud(snapshot: ArenaDebugSnapshot): void {
+  hudScore.textContent = String(snapshot.arena.state.score);
+  hudHealth.textContent = String(
+    Math.round(snapshot.arena.player?.health?.current ?? 0)
+  );
+  hudEnemies.textContent = String(snapshot.arena.enemies.length);
+  hudFrame.textContent = String(snapshot.frame);
+}
+
+function updateDebugPanel(snapshot: ArenaDebugSnapshot): void {
+  debugStatus.textContent = snapshot.status;
+  debugPanel.textContent = JSON.stringify(
+    {
+      status: snapshot.status,
+      scene: snapshot.scene,
+      frame: snapshot.frame,
+      score: snapshot.arena.state.score,
+      player: snapshot.arena.player,
+      enemies: snapshot.arena.enemies.length,
+      projectiles: snapshot.arena.projectiles.length,
+      recentDamage: snapshot.arena.recentDamage,
+      metrics: snapshot.world.runtime.debug.metrics
+    },
+    null,
+    2
+  );
+}
+
+function spawnDebugEnemy(): void {
+  const state = readArenaState(world);
+
+  enemyPrefab.spawn(world, {
+    name: `Enemy ${world.findTagged("enemy").length + state.enemiesSpawned + 1}`,
+    x: world.random.range(-260, 260),
+    y: world.random.range(-160, 160),
+    speed: 60
+  });
+  world.resources.set(ARENA_STATE_RESOURCE, {
+    ...state,
+    enemiesSpawned: state.enemiesSpawned + 1
+  });
+}
+
+function requireElement<TElement extends Element>(
+  selector: string,
+  root: ParentNode
+): TElement {
+  const element = root.querySelector<TElement>(selector);
+
+  if (!element) {
+    throw new Error(`Game Forge boot failed: missing ${selector}.`);
+  }
+
+  return element;
 }
