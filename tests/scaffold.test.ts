@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   createCommandHelp,
-  createScaffoldReport,
   scaffoldCommands
 } from "../src/harness/scaffold";
 
@@ -17,26 +16,10 @@ describe("Game Forge scaffold harness", () => {
     ]);
   });
 
-  it("builds deterministic sim reports from CLI arguments", () => {
-    const report = createScaffoldReport("sim", [
-      "--scene",
-      "arena_01",
-      "--frames",
-      "600",
-      "--seed",
-      "123"
-    ]);
-
-    expect(report).toMatchObject({
-      command: "sim",
-      status: "ok",
-      scene: "arena_01",
-      frames: 600,
-      seed: 123
-    });
-  });
-
-  it("documents generator help in the command list", () => {
+  it("documents replay, inspection, screenshot, and generator entry points", () => {
+    expect(createCommandHelp()).toContain("forge sim --scene arena_01");
+    expect(createCommandHelp()).toContain("forge inspect --scene arena_01");
+    expect(createCommandHelp()).toContain("forge screenshot --scene arena_01");
     expect(createCommandHelp()).toContain("forge generate --help");
   });
 });

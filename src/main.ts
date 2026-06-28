@@ -17,12 +17,23 @@ import {
 } from "./engine/gameplay";
 import {
   actionJustPressed,
-  createBrowserActionInput
+  allActions,
+  createBrowserActionInput,
+  createEmptyInputSnapshot,
+  createScriptedInputPlayer,
+  type InputSnapshot,
+  type ScriptedInputDefinition
 } from "./engine/input";
 import {
   createArenaRenderScene,
   createThreeRendererAdapter
 } from "./engine/render";
+import type { EntityDefinition, EntitySnapshot } from "./engine/ecs";
+import type {
+  ForgeEntityMutation,
+  ForgeEntityQuery,
+  ForgeInputStatePatch
+} from "./engine/devtools";
 
 const FIXED_DELTA_MS = 1000 / 60;
 const seed = 123;
@@ -57,6 +68,14 @@ const renderer = createThreeRendererAdapter({
 let running = true;
 let debugVisible = true;
 let animationId = 0;
+let lastInputSnapshot: InputSnapshot = createEmptyInputSnapshot();
+let scriptedReplay:
+  | {
+      player: ReturnType<typeof createScriptedInputPlayer>;
+      startedAtFrame: number;
+      remainingFrames: number;
+    }
+  | undefined;
 
 hudElement.innerHTML = `
   <section class="forge-hud" aria-label="Game Forge arena status">
@@ -139,6 +158,57 @@ const uninstallDevtools = installForgeDevtools(
       renderArena();
       return createArenaDebugSnapshot(world, running ? "running" : "paused");
     },
+    setInput: (actions: ForgeInputStatePatch) => {
+      scriptedReplay = undefined;
+
+      for (const action of allActions) {
+        if (actions[action] !== undefined) {
+          input.setActionPressed(action, actions[action] === true);
+        }
+      }
+
+      return createArenaDebugSnapshot(world, running ? "running" : "paused");
+    },
+    replayInput: (script: ScriptedInputDefinition, frames?: number) => {
+      running = false;
+      window.cancelAnimationFrame(animationId);
+
+      const player = createScriptedInputPlayer(script);
+      const replayFrames = Math.max(
+        1,
+        Math.min(3600, Math.floor(frames ?? scriptedInputLength(player.script)))
+      );
+
+      scriptedReplay = {
+        player,
+        startedAtFrame: world.time.frame,
+        remainingFrames: replayFrames
+      };
+
+      for (let frame = 0; frame < replayFrames; frame += 1) {
+        advanceSimulationFrame();
+      }
+
+      renderArena();
+      return createArenaDebugSnapshot(world, "paused");
+    },
+    queryEntities: (query: ForgeEntityQuery = {}) => queryEntitySnapshots(query),
+    mutateEntity: (mutation: ForgeEntityMutation) => {
+      mutateEntity(mutation);
+      renderArena();
+      return entitySnapshot(mutation.entityId);
+    },
+    spawnEntity: (definition: EntityDefinition) => {
+      const entityId = world.spawn(definition);
+      renderArena();
+      const entity = entitySnapshot(entityId);
+
+      if (entity === undefined) {
+        throw new Error(`Spawned entity ${entityId} was not found.`);
+      }
+
+      return entity;
+    },
     screenshot: () => renderer.screenshot(),
     spawnEnemy: () => {
       spawnDebugEnemy();
@@ -179,7 +249,8 @@ function frameLoop(): void {
 }
 
 function advanceSimulationFrame(): void {
-  const inputSnapshot = input.snapshot(world.time.frame + 1);
+  const inputSnapshot = nextInputSnapshot();
+  lastInputSnapshot = inputSnapshot;
 
   if (actionJustPressed(inputSnapshot, "debugToggle")) {
     debugVisible = !debugVisible;
@@ -193,6 +264,29 @@ function advanceSimulationFrame(): void {
     running = false;
     window.cancelAnimationFrame(animationId);
   }
+}
+
+function nextInputSnapshot(): InputSnapshot {
+  const outputFrame = world.time.frame + 1;
+
+  if (scriptedReplay !== undefined) {
+    const scriptFrame = outputFrame - scriptedReplay.startedAtFrame;
+    const frameInput = scriptedReplay.player.snapshot(
+      scriptFrame,
+      lastInputSnapshot,
+      outputFrame
+    ).snapshot;
+
+    scriptedReplay.remainingFrames -= 1;
+
+    if (scriptedReplay.remainingFrames <= 0) {
+      scriptedReplay = undefined;
+    }
+
+    return frameInput;
+  }
+
+  return input.snapshot(outputFrame);
 }
 
 function renderArena(): void {
@@ -256,6 +350,64 @@ function spawnDebugEnemy(): void {
     ...state,
     enemiesSpawned: state.enemiesSpawned + 1
   });
+}
+
+function queryEntitySnapshots(query: ForgeEntityQuery = {}): EntitySnapshot[] {
+  const components = query.components ?? [];
+  const limit = Math.max(0, Math.min(200, Math.floor(query.limit ?? 50)));
+
+  return world
+    .all()
+    .filter((entity) => query.tag === undefined || entity.tags.includes(query.tag))
+    .filter((entity) => components.every((component) => entity.has(component)))
+    .slice(0, limit)
+    .map((entity) => ({
+      id: entity.id,
+      ...(entity.name === undefined ? {} : { name: entity.name }),
+      tags: [...entity.tags],
+      components: { ...entity.components }
+    }));
+}
+
+function entitySnapshot(entityId: number): EntitySnapshot | undefined {
+  const entity = world.all().find((candidate) => candidate.id === entityId);
+
+  return entity === undefined
+    ? undefined
+    : {
+        id: entity.id,
+        ...(entity.name === undefined ? {} : { name: entity.name }),
+        tags: [...entity.tags],
+        components: { ...entity.components }
+      };
+}
+
+function mutateEntity(mutation: ForgeEntityMutation): void {
+  if (!world.exists(mutation.entityId)) {
+    throw new Error(`Cannot mutate missing entity ${mutation.entityId}.`);
+  }
+
+  for (const tag of mutation.addTags ?? []) {
+    world.addTag(mutation.entityId, tag);
+  }
+
+  for (const tag of mutation.removeTags ?? []) {
+    world.removeTag(mutation.entityId, tag);
+  }
+
+  for (const [component, data] of Object.entries(mutation.components ?? {})) {
+    world.set(mutation.entityId, component, data);
+  }
+}
+
+function scriptedInputLength(script: ScriptedInputDefinition): number {
+  return script.segments.reduce((maxFrame, segment) => {
+    const endFrame =
+      segment.endFrame ??
+      segment.startFrame + (segment.durationFrames ?? 1) - 1;
+
+    return Math.max(maxFrame, endFrame);
+  }, 1);
 }
 
 function requireElement<TElement extends Element>(

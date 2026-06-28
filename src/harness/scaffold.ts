@@ -116,16 +116,16 @@ export function createCommandHelp(): string {
   const commands = scaffoldCommands.map((command) => `  forge ${command}`).join("\n");
 
   return [
-    "Game Forge scaffold CLI",
+    "Game Forge CLI",
     "",
     "Commands:",
     commands,
     "",
     "Useful examples:",
     "  forge eval",
-    "  forge sim --scene arena_01 --frames 600 --seed 123",
-    "  forge inspect --scene arena_01",
-    "  forge screenshot --scene arena_01",
+    "  forge sim --scene arena_01 --frames 600 --seed 123 --script arena_smoke",
+    "  forge inspect --scene arena_01 --frames 120 --world",
+    "  forge screenshot --scene arena_01 --frames 120",
     "  forge docs",
     "  forge generate --help"
   ].join("\n");

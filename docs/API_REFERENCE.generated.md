@@ -30,7 +30,9 @@ entity definitions.
 
 ## Harness
 
-- `runSimulation(options)`
+- `runArenaSimulation(options)`
+- `runDeterministicReplay(options)`
 - `runGameForgeEval(options)`
 - `captureBrowserScreenshot(options)`
 - `indexRepository(root)`
+- `createPlaceholderAssetManifest()`

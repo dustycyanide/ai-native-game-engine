@@ -50,4 +50,43 @@ Out of scope:
 
 ## Worker Updates
 
-- Pending worker handoff.
+- Implemented the CODX-7 harness slice:
+  - Added a reusable headless arena simulation harness with deterministic
+    scripted input, replay digest comparison, bounded snapshots by default, and
+    explicit `includeWorld` full serialization.
+  - Replaced scaffold-only CLI behavior for `forge eval`, `forge sim`,
+    `forge inspect`, `forge screenshot`, and `forge docs` with structured JSON
+    reports.
+  - Added a browser screenshot harness that starts Vite, drives
+    `window.__FORGE_DEVTOOLS__` through Playwright, and writes
+    `artifacts/screenshots/arena_01.png` when Chromium can launch.
+  - Expanded the devtools bridge with `setInput`, `replayInput`,
+    `queryEntities`, `mutateEntity`, and `spawnEntity` while keeping full world
+    snapshots behind explicit `worldSnapshot()`.
+  - Added minimal repo indexing and placeholder SVG asset manifest helpers for
+    eval/docs output.
+  - Added focused tests for scripted input frame semantics, deterministic replay,
+    explicit world snapshot opt-in, and playability eval checks.
+
+## Checks
+
+- `npm run typecheck`: pass.
+- `npm run test`: pass, 13 tests.
+- `npm run build`: pass. Vite emitted the existing large chunk warning for the
+  bundled Three.js slice.
+- `npm run eval`: pass. Report status `pass`; includes explicit movement,
+  enemies, projectiles, bounded snapshot, and headless no-error checks.
+  Deterministic digest
+  `a07f147c473a7feaa0845c5b9f31a633ae0d6222a1c8e3a6fe149606ecde30c0`; arena
+  replay reached frame 600 with 27 shots, 72 damage, and 2 kills.
+- `npm run sim`: pass. Deterministic replay comparison returned matching
+  digests for the `arena_smoke` script.
+- `npm run inspect`: pass. Returned bounded structured JSON at frame 120 without
+  full world serialization by default.
+- `npm run screenshot`: pass. Playwright launched Chromium and captured
+  `artifacts/screenshots/arena_01.png`.
+- `rg "Math\\.random" src tests`: no matches.
+
+## Blockers
+
+- None.
