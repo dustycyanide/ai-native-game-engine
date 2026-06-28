@@ -90,6 +90,24 @@ export class DebugState {
     return this.warningsValue.map(cloneDebugEntry);
   }
 
+  recentLogs(limit: number): DebugEntry[] {
+    assertTailLimit(limit);
+    if (limit === 0) {
+      return [];
+    }
+
+    return this.logsValue.slice(-limit).map(cloneDebugEntry);
+  }
+
+  recentWarnings(limit: number): DebugEntry[] {
+    assertTailLimit(limit);
+    if (limit === 0) {
+      return [];
+    }
+
+    return this.warningsValue.slice(-limit).map(cloneDebugEntry);
+  }
+
   entries(): DebugEntry[] {
     return [...this.logsValue, ...this.warningsValue]
       .sort((left, right) => left.sequence - right.sequence)
@@ -192,5 +210,11 @@ function cloneDebugEntry(entry: DebugEntry): DebugEntry {
 function assertMetricName(name: string): void {
   if (name.trim().length === 0) {
     throw new Error("Metric name is required.");
+  }
+}
+
+function assertTailLimit(limit: number): void {
+  if (!Number.isInteger(limit) || limit < 0) {
+    throw new Error("Debug tail limit must be a non-negative integer.");
   }
 }

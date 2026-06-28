@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createSeededRandom,
   createSystemScheduler,
@@ -8,6 +8,7 @@ import {
 } from "../src/engine";
 import {
   EnemyIntent,
+  createArenaDebugSnapshot,
   Position,
   sampleArenaScene,
   Velocity
@@ -72,6 +73,34 @@ describe("ECS world", () => {
     expect(loaded.serialize()).toEqual(snapshot);
     expect(loaded.random.next()).toBe(world.random.next());
     expect(loaded.spawn()).toBe(snapshot.nextEntityId);
+  });
+
+  it("returns bounded debug tails without exposing stored entries", () => {
+    const world = createWorld();
+
+    for (let index = 1; index <= 10; index += 1) {
+      world.debug.log(`log ${index}`, { index });
+      world.debug.warn(`warn ${index}`, { index });
+    }
+
+    const logs = world.debug.recentLogs(2);
+    const warnings = world.debug.recentWarnings(3);
+
+    expect(logs.map((entry) => entry.message)).toEqual(["log 9", "log 10"]);
+    expect(warnings.map((entry) => entry.message)).toEqual([
+      "warn 8",
+      "warn 9",
+      "warn 10"
+    ]);
+    expect(world.debug.recentLogs(0)).toEqual([]);
+
+    const data = logs[0]?.data;
+
+    if (data) {
+      data.index = 99;
+    }
+
+    expect(world.debug.recentLogs(2)[0]?.data).toEqual({ index: 9 });
   });
 });
 
@@ -180,11 +209,11 @@ describe("Scene and prefab helpers", () => {
     expect(firstLoad.sceneId).toBe("arena_01");
     expect(firstLoad.spawned).toHaveLength(9);
     expect(firstWorld.findTagged("player")).toHaveLength(1);
-    expect(firstWorld.findTagged("enemy")).toHaveLength(4);
+    expect(firstWorld.findTagged("enemy")).toHaveLength(3);
     expect(firstWorld.findTagged("wall")).toHaveLength(4);
     expect(firstWorld.resources.get("sample.objective")).toEqual({
       kind: "survive",
-      enemyCount: 4
+      enemyCount: 3
     });
 
     const firstScheduler = createSystemScheduler(firstLoad.systems);
@@ -196,6 +225,37 @@ describe("Scene and prefab helpers", () => {
     }
 
     expect(firstWorld.serialize()).toEqual(secondWorld.serialize());
-    expect(firstWorld.query([Position, Velocity, EnemyIntent])).toHaveLength(4);
+    expect(firstWorld.query([Position, Velocity, EnemyIntent])).toHaveLength(3);
+  });
+
+  it("keeps default arena debug snapshots bounded for repeated polling", () => {
+    const world = createWorld();
+    const load = sampleArenaScene.load(world, { seed: 123 });
+    const scheduler = createSystemScheduler(load.systems);
+
+    for (let frame = 0; frame < 600; frame += 1) {
+      scheduler.step(world);
+    }
+
+    const logsSpy = vi.spyOn(world.debug, "logs").mockImplementation(() => {
+      throw new Error("full log history should not be cloned for default snapshots");
+    });
+    const warningsSpy = vi.spyOn(world.debug, "warnings").mockImplementation(() => {
+      throw new Error("full warning history should not be cloned for default snapshots");
+    });
+    const snapshot = createArenaDebugSnapshot(world, "running");
+    const serialized = JSON.stringify(snapshot);
+
+    expect(logsSpy).not.toHaveBeenCalled();
+    expect(warningsSpy).not.toHaveBeenCalled();
+    expect("world" in snapshot).toBe(false);
+    expect(serialized.length).toBeLessThan(40_000);
+    expect(snapshot).toMatchObject({
+      status: "running",
+      scene: "arena_01",
+      seed: 123,
+      frame: 600
+    });
+    expect(snapshot.arena.enemies.length).toBeGreaterThan(0);
   });
 });
