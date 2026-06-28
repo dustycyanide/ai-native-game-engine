@@ -50,6 +50,9 @@ Out of scope:
 
 - Implemented deterministic `forge generate` dispatch for `component`,
   `system`, `prefab`, `scene`, `eval`, and `assets`.
+- Defaulted non-asset generators to `src/game/generated` so omitted `--out`
+  still writes into the typechecked game source tree. Placeholder assets keep
+  their `generated/assets` default.
 - Added generated-doc helpers and wired `forge docs` to regenerate:
   `docs/ENGINE_CAPABILITIES.md`, `docs/API_REFERENCE.generated.md`,
   `docs/COMPONENTS.generated.json`, `docs/SYSTEMS.generated.json`, and
@@ -80,9 +83,19 @@ Out of scope:
 ## Checks
 
 - `npm run typecheck`: pass.
-- `npm run test`: pass, 19 tests.
+- `npx vitest run tests/generation.test.ts`: pass, 5 tests.
+- `npm run test`: pass, 20 tests.
 - `npm run build`: pass; Vite reported the existing large chunk warning.
 - `npm run eval`: pass.
+- `npm run docs`: pass; generated docs were unchanged.
+
+## Review
+
+- Initial review found one low issue: omitted `--out` for code generators wrote
+  to root `generated/`, outside the normal `tsconfig` include.
+- Follow-up commit `e85fa65` fixed the default output directory and updated
+  help/tests.
+- Delta review after the fix was clean.
 
 ## Blockers
 
