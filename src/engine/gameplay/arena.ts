@@ -837,15 +837,16 @@ export function createArenaDebugSnapshot(
     },
     debug: {
       metrics: world.debug.metrics(),
-      logs: world.debug.logs().slice(-6).map(({ level, message, frame, sequence }) => ({
-        level,
-        message,
-        frame,
-        sequence
-      })),
+      logs: world.debug
+        .recentLogs(6)
+        .map(({ level, message, frame, sequence }) => ({
+          level,
+          message,
+          frame,
+          sequence
+        })),
       warnings: world.debug
-        .warnings()
-        .slice(-6)
+        .recentWarnings(6)
         .map(({ level, message, frame, sequence }) => ({
           level,
           message,

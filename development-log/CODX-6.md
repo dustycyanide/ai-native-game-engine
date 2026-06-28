@@ -108,3 +108,24 @@ Out of scope:
   - `npm run build` passed. Vite still emits the expected Three.js bundle-size
     warning.
   - `npm run eval` passed.
+
+## Re-Review Fix
+
+- Fixed remaining default snapshot performance blocker: arena snapshots no
+  longer call `world.debug.logs()` or `world.debug.warnings()`, which clone full
+  accumulated debug history before slicing.
+- Added bounded `DebugState.recentLogs(limit)` and
+  `DebugState.recentWarnings(limit)` accessors.
+- Updated `createArenaDebugSnapshot()` to use those bounded tail accessors for
+  the default per-frame snapshot.
+- Added regression coverage:
+  - Debug tail API returns only the requested tail and does not expose stored
+    entries.
+  - Arena default snapshot generation does not call the full-history debug
+    accessors and remains bounded after 600 frames.
+- Re-review checks:
+  - `npm run typecheck` passed.
+  - `npm run test` passed: 2 files, 10 tests.
+  - `npm run build` passed. Vite still emits the expected Three.js bundle-size
+    warning.
+  - `npm run eval` passed.

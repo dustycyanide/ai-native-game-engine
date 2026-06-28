@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createSeededRandom,
   createSystemScheduler,
@@ -73,6 +73,34 @@ describe("ECS world", () => {
     expect(loaded.serialize()).toEqual(snapshot);
     expect(loaded.random.next()).toBe(world.random.next());
     expect(loaded.spawn()).toBe(snapshot.nextEntityId);
+  });
+
+  it("returns bounded debug tails without exposing stored entries", () => {
+    const world = createWorld();
+
+    for (let index = 1; index <= 10; index += 1) {
+      world.debug.log(`log ${index}`, { index });
+      world.debug.warn(`warn ${index}`, { index });
+    }
+
+    const logs = world.debug.recentLogs(2);
+    const warnings = world.debug.recentWarnings(3);
+
+    expect(logs.map((entry) => entry.message)).toEqual(["log 9", "log 10"]);
+    expect(warnings.map((entry) => entry.message)).toEqual([
+      "warn 8",
+      "warn 9",
+      "warn 10"
+    ]);
+    expect(world.debug.recentLogs(0)).toEqual([]);
+
+    const data = logs[0]?.data;
+
+    if (data) {
+      data.index = 99;
+    }
+
+    expect(world.debug.recentLogs(2)[0]?.data).toEqual({ index: 9 });
   });
 });
 
@@ -209,9 +237,17 @@ describe("Scene and prefab helpers", () => {
       scheduler.step(world);
     }
 
+    const logsSpy = vi.spyOn(world.debug, "logs").mockImplementation(() => {
+      throw new Error("full log history should not be cloned for default snapshots");
+    });
+    const warningsSpy = vi.spyOn(world.debug, "warnings").mockImplementation(() => {
+      throw new Error("full warning history should not be cloned for default snapshots");
+    });
     const snapshot = createArenaDebugSnapshot(world, "running");
     const serialized = JSON.stringify(snapshot);
 
+    expect(logsSpy).not.toHaveBeenCalled();
+    expect(warningsSpy).not.toHaveBeenCalled();
     expect("world" in snapshot).toBe(false);
     expect(serialized.length).toBeLessThan(40_000);
     expect(snapshot).toMatchObject({
