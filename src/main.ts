@@ -51,7 +51,7 @@ const input = createBrowserActionInput({
 });
 const renderer = createThreeRendererAdapter({
   canvas: canvasElement,
-  background: "#101217"
+  background: "#161b22"
 });
 
 let running = true;

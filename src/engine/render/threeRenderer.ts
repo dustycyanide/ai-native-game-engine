@@ -32,6 +32,7 @@ class ThreeRendererAdapter implements RendererAdapter {
   private baseSignature = "";
   private viewport = { width: 1, height: 1, pixelRatio: 1 };
   private currentCamera = { x: 0, y: 0, zoom: 1 };
+  private currentBounds: RenderBounds = { width: 1, height: 1 };
 
   constructor(options: ThreeRendererOptions) {
     this.renderer = new THREE.WebGLRenderer({
@@ -82,6 +83,7 @@ class ThreeRendererAdapter implements RendererAdapter {
 
   drawScene(renderScene: RenderScene): void {
     this.currentCamera = renderScene.camera;
+    this.currentBounds = renderScene.bounds;
     this.syncBase(renderScene.bounds);
     this.syncEntities(renderScene.entities);
     this.updateCamera();
@@ -182,13 +184,31 @@ class ThreeRendererAdapter implements RendererAdapter {
   }
 
   private updateCamera(): void {
-    const halfWidth = this.viewport.width / (2 * this.currentCamera.zoom);
-    const halfHeight = this.viewport.height / (2 * this.currentCamera.zoom);
+    const boundsWidth = Math.max(1, this.currentBounds.width);
+    const boundsHeight = Math.max(1, this.currentBounds.height);
+    const zoom = Math.max(
+      0.0001,
+      this.currentCamera.zoom,
+      this.viewport.width / boundsWidth,
+      this.viewport.height / boundsHeight
+    );
+    const halfWidth = this.viewport.width / (2 * zoom);
+    const halfHeight = this.viewport.height / (2 * zoom);
+    const cameraX = clampCameraCenter(
+      this.currentCamera.x,
+      halfWidth,
+      boundsWidth
+    );
+    const cameraY = clampCameraCenter(
+      this.currentCamera.y,
+      halfHeight,
+      boundsHeight
+    );
 
-    this.camera.left = this.currentCamera.x - halfWidth;
-    this.camera.right = this.currentCamera.x + halfWidth;
-    this.camera.top = -this.currentCamera.y + halfHeight;
-    this.camera.bottom = -this.currentCamera.y - halfHeight;
+    this.camera.left = cameraX - halfWidth;
+    this.camera.right = cameraX + halfWidth;
+    this.camera.top = -cameraY + halfHeight;
+    this.camera.bottom = -cameraY - halfHeight;
     this.camera.updateProjectionMatrix();
   }
 }
@@ -242,6 +262,12 @@ function shapeSignature(shape: RenderEntityShape): string {
   return shape.kind === "circle"
     ? `circle:${shape.radius}`
     : `rect:${shape.width}:${shape.height}`;
+}
+
+function clampCameraCenter(value: number, halfSize: number, boundsSize: number): number {
+  const limit = Math.max(0, boundsSize / 2 - halfSize);
+
+  return Math.min(limit, Math.max(-limit, value));
 }
 
 function disposeMesh(mesh: THREE.Mesh): void {

@@ -129,3 +129,29 @@ Out of scope:
   - `npm run build` passed. Vite still emits the expected Three.js bundle-size
     warning.
   - `npm run eval` passed.
+
+## UI/UX Presentation Fix
+
+- Fixed arena presentation at wide desktop and tall mobile aspect ratios:
+  - Renderer now raises the effective camera zoom to keep the camera viewport
+    inside the arena bounds instead of exposing outside-world canvas.
+  - Camera center is clamped to the arena bounds, preserving the existing
+    follow-camera behavior without changing gameplay simulation rules.
+  - Renderer clear color now matches the arena floor as a fallback.
+  - Mobile HUD metrics fit in one row and the HUD shadow is removed on small
+    screens so the overlay does not read as a large black block.
+- Browser smoke:
+  - Ran Playwright against `http://127.0.0.1:5174/` at `1280x720` and
+    `390x844`.
+  - Captured `artifacts/CODX-6/arena-desktop-uiux.png` and
+    `artifacts/CODX-6/arena-mobile-uiux.png`.
+  - Pixel probes at the previous edge/corner problem areas reported no black
+    samples.
+  - No page errors. Desktop emitted WebGL readback performance warnings from
+    the smoke probe.
+- Checks:
+  - `npm run typecheck` passed.
+  - `npm run test` passed: 2 files, 10 tests.
+  - `npm run eval` passed.
+  - `npm run build` passed. Vite still emits the expected Three.js bundle-size
+    warning.
